@@ -5,28 +5,30 @@ __pycache__/
 *.so
 .Python
 
-# Virtual environment (don't copy this into Docker!)
+# Virtual environments
 venv/
 env/
 ENV/
+.venv/
 
 # IDE files
 .vscode/
 .idea/
 
-# Environment files (these are injected by docker-compose)
+# Secrets — injected at runtime via docker compose env_file
 .env
-.env.local
+.env.*
+!.env.example
 
-# Git files
+# Git
 .git/
 .gitignore
 
-# Test files
+# Tests
 tests/
-pytest_cache/
+.pytest_cache/
 
-# Documentation
+# Docs
 *.md
 docs/
 
@@ -34,11 +36,16 @@ docs/
 .DS_Store
 Thumbs.db
 
-# Docker files
+# Docker / deploy tooling (not needed inside the API image)
 Dockerfile
 docker-compose.yml
 .dockerignore
+deploy/
+monitoring/
 
-# Data files (these should be in volumes)
+# Frontend is built separately and served from S3
+frontend/
+
+# Generated data
 data/processed_chunks/
 *.db
