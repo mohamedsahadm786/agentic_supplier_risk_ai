@@ -36,8 +36,12 @@ class RAGRetriever:
         Args:
             top_k: Number of most relevant chunks to retrieve
         """
-        # Hardcode connection to avoid environment variable caching issues
-        self.client = QdrantClient(host="127.0.0.1", port=6333)
+        # Read host/port at call time so Docker (QDRANT_HOST=qdrant) and
+        # local runs (default 127.0.0.1) both work.
+        self.client = QdrantClient(
+            host=os.getenv("QDRANT_HOST", QDRANT_HOST),
+            port=int(os.getenv("QDRANT_PORT", QDRANT_PORT)),
+        )
         self.embedding_generator = get_embedding_generator()
         self.collection_name = COLLECTION_NAME
         self.top_k = top_k

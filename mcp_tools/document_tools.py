@@ -45,16 +45,11 @@ def download_from_minio(file_path: str) -> Optional[str]:
         Local temp file path if successful, None if failed
     """
     try:
-        s3_client = boto3.client(
-            "s3",
-            endpoint_url=os.getenv("MINIO_ENDPOINT", "http://localhost:9000"),
-            aws_access_key_id=os.getenv("MINIO_ACCESS_KEY", "minioadmin"),
-            aws_secret_access_key=os.getenv("MINIO_SECRET_KEY", "minioadmin"),
-            region_name="us-east-1",
-            config=Config(signature_version="s3v4"),
-        )
+        # AWS S3 in production, MinIO locally (see api/services/storage.py)
+        from api.services.storage import get_s3_client, get_bucket_name
 
-        bucket_name = os.getenv("MINIO_BUCKET_NAME", "supplier-documents")
+        s3_client = get_s3_client()
+        bucket_name = get_bucket_name()
 
         # Create a temporary file to store the downloaded PDF
         # delete=False means the file won't be deleted when closed

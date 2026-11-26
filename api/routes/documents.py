@@ -5,19 +5,18 @@ Handles:
 - Uploading supplier documents to MinIO
 - Storing metadata in PostgreSQL
 """
-from botocore.client import Config
 from fastapi import APIRouter, UploadFile, File, Form, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from uuid import UUID
 from datetime import datetime
-import boto3
 import os
 from dotenv import load_dotenv
 
 from ..database import get_db
 from ..middleware import get_current_user, require_role
 from ..models import DocumentUploadResponse
+from ..services.storage import get_s3_client, get_bucket_name, ensure_bucket
 
 load_dotenv()
 router = APIRouter()
@@ -59,25 +58,12 @@ async def upload_document(
             detail="Supplier not found"
         )
 
-    # Connect to MinIO
-    # Connect to MinIO
-    s3_client = boto3.client(
-        "s3",
-        endpoint_url=os.getenv("MINIO_ENDPOINT", "http://localhost:9000"),
-        aws_access_key_id=os.getenv("MINIO_ACCESS_KEY", "minioadmin"),
-        aws_secret_access_key=os.getenv("MINIO_SECRET_KEY", "minioadmin123"),
-        region_name="us-east-1",
-        config=Config(signature_version="s3v4"),
-    )
+    # Connect to object storage (AWS S3 in production, MinIO locally)
+    s3_client = get_s3_client()
+    bucket_name = get_bucket_name()
 
-
-    bucket_name = os.getenv("MINIO_BUCKET_NAME", "supplier-documents")
-
-    # Create bucket if it doesn't exist
-    existing_buckets = [b["Name"] for b in s3_client.list_buckets()["Buckets"]]
-
-    if bucket_name not in existing_buckets:
-        s3_client.create_bucket(Bucket=bucket_name)
+    # Create bucket if it doesn't exist (MinIO only; S3 bucket is pre-created)
+    ensure_bucket(s3_client, bucket_name)
 
 
     # Create structured file path

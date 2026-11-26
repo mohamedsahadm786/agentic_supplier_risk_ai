@@ -73,13 +73,22 @@ app = FastAPI(
 # This allows your React frontend (http://localhost:3000) to make requests
 # to your FastAPI backend (http://localhost:8000)
 
+# Production origins come from the CORS_ORIGINS env var (comma-separated),
+# e.g. CORS_ORIGINS=http://my-bucket.s3-website.ap-south-1.amazonaws.com
+_default_origins = [
+    "http://localhost:3000",  # React development server
+    "http://localhost:5173",  # Vite development server
+]
+_env_origins = [
+    o.strip().rstrip("/")
+    for o in os.getenv("CORS_ORIGINS", "").split(",")
+    if o.strip()
+]
+ALLOWED_ORIGINS = _default_origins + [o for o in _env_origins if o not in _default_origins]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",  # React development server
-        "http://localhost:5173",  # Vite development server
-        "https://your-frontend-domain.com"  # Production frontend (update this later)
-    ],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],  # Allow all HTTP methods (GET, POST, PUT, DELETE, etc.)
     allow_headers=["*"],  # Allow all headers

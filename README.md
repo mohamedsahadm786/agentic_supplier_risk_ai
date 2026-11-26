@@ -1272,165 +1272,39 @@ VALUES (
 
 ## 14. Production Deployment (AWS)
 
-### Architecture
+**Full step-by-step guide: [DEPLOY.md](DEPLOY.md).**
 
-- **Backend:** AWS EC2 m7i-flex.large — ap-south-1 — Docker Compose (all services containerized)
-- **Frontend:** AWS S3 static website hosting — ap-south-1
+- **Backend:** EC2 `m7i-flex.large` (Amazon Linux 2023), Docker Compose running the API, PostgreSQL, Redis and Qdrant
+- **Frontend:** S3 static website hosting
+- **Document storage:** private S3 bucket (the EC2 IAM role grants access, so no keys are needed)
 
-### Backend Deployment (EC2)
+Three scripts do the work:
 
-```bash
-# 1. SSH into EC2 instance
-ssh -i your-key.pem ec2-user@<EC2_PUBLIC_IP>
+| Script | Where it runs | What it does |
+|---|---|---|
+| `deploy/aws_setup.sh` | AWS CloudShell | Creates S3 buckets, IAM role, security group, Elastic IP and the EC2 instance |
+| `deploy/server_deploy.sh` | The EC2 instance | Writes `.env`, builds and starts the stack, loads the RAG index, creates the super_admin, publishes the frontend |
+| `deploy/aws_teardown.sh` | AWS CloudShell | Deletes everything again |
 
-# 2. Install Docker
-sudo yum update -y
-sudo yum install -y docker
-sudo service docker start
-sudo usermod -a -G docker ec2-user
-
-# 3. Install Docker Compose
-sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-sudo chmod +x /usr/local/bin/docker-compose
-
-# 4. Clone repository
-git clone https://github.com/mohamedsahadm786/agentic_supplier_risk_ai.git
-cd agentic_supplier_risk_ai
-
-# 5. Configure production environment
-cp .env.example .env.production
-# Fill in production values
-
-# 6. Build and start all containers
-docker-compose up -d --build
-
-# 7. Run RAG ingestion inside API container
-docker-compose exec api python rag/ingest_pipeline.py
-
-# 8. Verify health
-curl http://localhost:8000/health
-```
-
-**EC2 Security Group:**
-- Inbound: TCP 8000 (API), TCP 80 (HTTP), TCP 443 (HTTPS future)
-- All database ports (5432, 6379, 6333, 9000) — internal only, NOT exposed
-
-### Frontend Deployment (S3)
-
-```bash
-# 1. Set production API URL
-# In frontend/.env:
-VITE_API_URL=http://<EC2_PUBLIC_IP>:8000
-
-# 2. Build React application
-cd frontend
-npm run build
-# Output: frontend/dist/
-
-# 3. Create S3 bucket
-aws s3 mb s3://agentic-supplier-risk-frontend-786 --region ap-south-1
-
-# 4. Enable static website hosting
-aws s3 website s3://agentic-supplier-risk-frontend-786 \
-  --index-document index.html \
-  --error-document index.html
-
-# 5. Upload build files
-aws s3 sync dist/ s3://agentic-supplier-risk-frontend-786
-
-# 6. Set public read policy
-aws s3api put-bucket-policy \
-  --bucket agentic-supplier-risk-frontend-786 \
-  --policy '{
-    "Version":"2012-10-17",
-    "Statement":[{
-      "Effect":"Allow",
-      "Principal":"*",
-      "Action":"s3:GetObject",
-      "Resource":"arn:aws:s3:::agentic-supplier-risk-frontend-786/*"
-    }]
-  }'
-```
-
-**Update CORS in `api/main.py`** to allow S3 website origin:
-
-```python
-origins = [
-    "http://localhost:5173",
-    "http://agentic-supplier-risk-frontend-786.s3-website.ap-south-1.amazonaws.com"
-]
-```
-
-### Production Connection Strings (inside Docker Compose network)
-
-```yaml
-# In docker-compose.yml environment section for api service:
-DATABASE_URL: postgresql://supplier_risk_user:password@postgres:5432/supplier_risk_db
-REDIS_URL: redis://:password@redis:6379
-QDRANT_HOST: qdrant
-QDRANT_PORT: 6333
-MINIO_ENDPOINT: minio:9000
-```
-
-> **Critical:** Inside Docker Compose, all services resolve each other by container name. PostgreSQL is at `postgres:5432` (internal port), NOT `localhost:5433` (that was only for host-to-container access in development).
+**EC2 security group:** port 8000 (API) is public. SSH is allowed only via EC2 Instance Connect. Database ports listen on `127.0.0.1` only.
 
 ---
 
 ## 15. Environment Variables
 
-```bash
-# ============================================================
-# CORE
-# ============================================================
-OPENAI_API_KEY=sk-...              # OpenAI API key (required)
-ENVIRONMENT=development            # development | production
+See [`.env.example`](.env.example) for the full, commented list. On EC2, `deploy/server_deploy.sh` writes `.env` for you. It asks for the API keys and generates the database, Redis and JWT secrets.
 
-# ============================================================
-# DATABASE
-# ============================================================
-DATABASE_URL=postgresql://supplier_risk_user:password@localhost:5433/supplier_risk_db
-POSTGRES_USER=supplier_risk_user
-POSTGRES_PASSWORD=your_secure_password
-POSTGRES_DB=supplier_risk_db
-
-# ============================================================
-# REDIS
-# ============================================================
-REDIS_URL=redis://localhost:6379
-REDIS_PASSWORD=your_redis_password
-
-# ============================================================
-# QDRANT
-# ============================================================
-QDRANT_HOST=127.0.0.1              # Use 'qdrant' in production Docker
-QDRANT_PORT=6333
-
-# ============================================================
-# MINIO
-# ============================================================
-MINIO_ENDPOINT=localhost:9000      # Use 'minio:9000' in production Docker
-MINIO_ACCESS_KEY=minioadmin
-MINIO_SECRET_KEY=minioadmin
-MINIO_BUCKET=supplier-documents
-
-# ============================================================
-# AUTH
-# ============================================================
-JWT_SECRET_KEY=your_very_long_random_secret_key_here
-JWT_ALGORITHM=HS256
-JWT_EXPIRE_HOURS=24
-
-# ============================================================
-# EXTERNAL APIS
-# ============================================================
-NEWSAPI_KEY=your_newsapi_key       # Optional — falls back to mock if absent
-RESEND_API_KEY=re_...              # Resend transactional email
-
-# ============================================================
-# FRONTEND (.env in /frontend)
-# ============================================================
-VITE_API_URL=http://localhost:8000
-```
+| Variable | Required | Purpose |
+|---|---|---|
+| `OPENAI_API_KEY` | yes | GPT-4o-mini for all agents |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | yes | Database (URL is built by docker compose) |
+| `REDIS_PASSWORD` | yes | Redis auth |
+| `JWT_SECRET_KEY` | yes | Signs login tokens |
+| `S3_BUCKET_NAME`, `AWS_REGION` | prod | Uploaded PDFs in S3 (leave empty to use MinIO locally) |
+| `CORS_ORIGINS` | prod | Frontend URL(s) allowed to call the API |
+| `RESEND_API_KEY`, `FROM_EMAIL` | no | Completion emails |
+| `NEWSAPI_KEY` | no | Live news (sample data if empty) |
+| `VITE_API_URL` (frontend build) | yes | API address baked into the React build |
 
 ---
 
