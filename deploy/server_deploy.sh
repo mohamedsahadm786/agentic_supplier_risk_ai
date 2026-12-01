@@ -65,12 +65,21 @@ write_env() {
   echo "    Paste your keys below. Nothing is shown while you type/paste — that's expected."
   echo
 
-  local OPENAI_API_KEY RESEND_API_KEY NEWSAPI_KEY FROM_EMAIL code
-  ask_secret OPENAI_API_KEY "OpenAI API key (required)" required
-  code="$(curl -s -o /dev/null -w '%{http_code}' https://api.openai.com/v1/models \
-            -H "Authorization: Bearer ${OPENAI_API_KEY}" || echo 000)"
-  if [ "$code" = "200" ]; then ok "OpenAI key works"
-  else warn "OpenAI returned HTTP $code for that key — evaluations will fail until it's fixed (re-run after: sudo rm .env)"; fi
+  local OPENAI_API_KEY RESEND_API_KEY NEWSAPI_KEY FROM_EMAIL code LLM_BASE_URL="" LLM_MODEL=""
+  ask_secret OPENAI_API_KEY "AI key — OpenAI (sk-...) or OpenRouter (sk-or-...) (required)" required
+  if [[ "$OPENAI_API_KEY" == sk-or-* ]]; then
+    LLM_BASE_URL="https://openrouter.ai/api/v1"
+    LLM_MODEL="openai/gpt-4o-mini"
+    code="$(curl -s -o /dev/null -w '%{http_code}' https://openrouter.ai/api/v1/key \
+              -H "Authorization: Bearer ${OPENAI_API_KEY}" || echo 000)"
+    if [ "$code" = "200" ]; then ok "OpenRouter key works (model: ${LLM_MODEL})"
+    else warn "OpenRouter returned HTTP $code for that key — evaluations will fail until it's fixed (re-run after: sudo rm .env)"; fi
+  else
+    code="$(curl -s -o /dev/null -w '%{http_code}' https://api.openai.com/v1/models \
+              -H "Authorization: Bearer ${OPENAI_API_KEY}" || echo 000)"
+    if [ "$code" = "200" ]; then ok "OpenAI key works"
+    else warn "OpenAI returned HTTP $code for that key — evaluations will fail until it's fixed (re-run after: sudo rm .env)"; fi
+  fi
 
   ask_secret RESEND_API_KEY "Resend API key (optional, press Enter to skip)"
   FROM_EMAIL="onboarding@resend.dev"
@@ -84,6 +93,8 @@ write_env() {
   cat > .env <<EOF
 # Written by deploy/server_deploy.sh on $(date -u +%Y-%m-%dT%H:%MZ)
 OPENAI_API_KEY=${OPENAI_API_KEY}
+LLM_BASE_URL=${LLM_BASE_URL}
+LLM_MODEL=${LLM_MODEL}
 
 POSTGRES_USER=supplier_risk_user
 POSTGRES_PASSWORD=$(openssl rand -hex 24)

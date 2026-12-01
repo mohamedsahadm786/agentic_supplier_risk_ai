@@ -24,10 +24,25 @@ load_dotenv()
 class LLMService:
     def __init__(self, db):
         """
-        Initialize OpenAI client once.
+        Initialize the LLM client once.
+
+        Works with OpenAI directly or with any OpenAI-compatible gateway:
+        - OPENAI_API_KEY : OpenAI key (sk-...) or OpenRouter key (sk-or-...)
+        - LLM_BASE_URL   : optional; e.g. https://openrouter.ai/api/v1
+                           (auto-set for OpenRouter keys if left empty)
+        - LLM_MODEL      : optional; defaults to gpt-4o-mini
+                           (openai/gpt-4o-mini on OpenRouter)
         """
-        self.client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-        self.model = "gpt-4o-mini"
+        api_key = os.getenv("OPENAI_API_KEY")
+        base_url = os.getenv("LLM_BASE_URL") or None
+        if base_url is None and api_key and api_key.startswith("sk-or-"):
+            base_url = "https://openrouter.ai/api/v1"
+
+        on_openrouter = bool(base_url and "openrouter.ai" in base_url)
+        default_model = "openai/gpt-4o-mini" if on_openrouter else "gpt-4o-mini"
+
+        self.client = OpenAI(api_key=api_key, base_url=base_url)
+        self.model = os.getenv("LLM_MODEL") or default_model
         self.db = db
 
         # Pricing per 1K tokens (update if model changes)

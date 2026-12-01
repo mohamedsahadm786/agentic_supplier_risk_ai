@@ -2,7 +2,11 @@
 # =====================================================================
 # AWS SETUP — run this in AWS CloudShell (no local install needed).
 #
-# Creates, in one region (default ap-south-1 / Mumbai):
+# Creates, in one region (default eu-north-1 / Stockholm):
+#
+# Accounts made with AWS's new "projects" sign-up are locked to one
+# home Region chosen from the contact country (UAE -> eu-north-1).
+# Check yours in AWS Settings -> Projects and pass REGION=... if different.
 #   - S3 bucket for the React frontend (public static website)
 #   - S3 bucket for uploaded supplier PDFs (private)
 #   - IAM role for the EC2 server (S3 access + Session Manager)
@@ -15,11 +19,11 @@
 #
 # Usage:
 #   bash aws_setup.sh
-#   REGION=ap-south-1 INSTANCE_TYPE=m7i-flex.large bash aws_setup.sh
+#   REGION=eu-north-1 INSTANCE_TYPE=m7i-flex.large bash aws_setup.sh
 # =====================================================================
 set -euo pipefail
 
-REGION="${REGION:-ap-south-1}"
+REGION="${REGION:-eu-north-1}"
 INSTANCE_TYPE="${INSTANCE_TYPE:-m7i-flex.large}"
 DISK_GB="${DISK_GB:-30}"
 REPO_URL="${REPO_URL:-https://github.com/mohamedsahadm786/agentic_supplier_risk_ai.git}"
@@ -27,6 +31,7 @@ REPO_BRANCH="${REPO_BRANCH:-aws-redeploy}"
 PROJECT="supplier-risk"
 
 export AWS_DEFAULT_REGION="$REGION"
+export AWS_REGION="$REGION"   # CloudShell sets AWS_REGION, which would override AWS_DEFAULT_REGION
 export AWS_PAGER=""
 
 say()  { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
@@ -60,7 +65,7 @@ This will create the following in account ${ACCOUNT_ID}, region ${REGION}:
   Repo              : ${REPO_URL} (branch ${REPO_BRANCH})
 
 The EC2 instance uses your AWS free-plan credits while it runs
-(m7i-flex.large is roughly \$0.10/hour in Mumbai).
+(m7i-flex.large is roughly \$0.10/hour).
 EOF
 read -r -p "Continue? (y/N) " answer
 [[ "$answer" =~ ^[Yy]$ ]] || { echo "Cancelled."; exit 0; }

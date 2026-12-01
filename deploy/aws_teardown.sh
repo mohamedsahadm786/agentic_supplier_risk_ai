@@ -4,13 +4,14 @@
 # Run in AWS CloudShell. This permanently deletes the server, its
 # database, all uploaded documents and the website.
 #
-#   bash aws_teardown.sh            (REGION defaults to ap-south-1)
+#   bash aws_teardown.sh            (REGION defaults to eu-north-1)
 # =====================================================================
 set -euo pipefail
 
-REGION="${REGION:-ap-south-1}"
+REGION="${REGION:-eu-north-1}"
 PROJECT="supplier-risk"
 export AWS_DEFAULT_REGION="$REGION"
+export AWS_REGION="$REGION"   # CloudShell sets AWS_REGION, which would override AWS_DEFAULT_REGION
 export AWS_PAGER=""
 
 ok()   { printf '    \033[32m✓\033[0m %s\n' "$*"; }

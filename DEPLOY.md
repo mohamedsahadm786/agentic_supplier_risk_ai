@@ -9,7 +9,7 @@ Everything runs from the AWS console in your browser. You don't need anything in
 | PostgreSQL, Redis, Qdrant | Same EC2, Docker Compose |
 | Uploaded supplier PDFs | Private S3 bucket |
 
-**What you need:** an AWS account and an OpenAI API key with credit. A Resend key (emails) and a NewsAPI key (live news) are optional.
+**What you need:** an AWS account and an AI key with credit, either OpenAI (`sk-...`) or OpenRouter (`sk-or-...`). The script detects which one you paste. A Resend key (emails) and a NewsAPI key (live news) are optional.
 
 **Time:** about 20 minutes, mostly waiting for the first build.
 
@@ -18,7 +18,7 @@ Everything runs from the AWS console in your browser. You don't need anything in
 ## Step 1: Create the AWS resources (CloudShell)
 
 1. Sign in to the AWS console.
-2. In the region picker (top right), choose **Asia Pacific (Mumbai) ap-south-1**.
+2. Your project's Region is fixed by AWS. New "projects" accounts are locked to one home Region based on your contact country (for example, UAE uses **Europe (Stockholm) eu-north-1**). You can check it in AWS Settings → Projects. The script uses `eu-north-1` by default; pass `REGION=...` if yours is different.
 3. Click the **CloudShell** icon (the `>_` square, top bar, left of the bell). Wait for the terminal to open.
 4. Paste this and press Enter:
 
@@ -53,7 +53,7 @@ sudo bash /opt/agentic_supplier_risk_ai/deploy/server_deploy.sh
 
 It will ask for:
 
-- **OpenAI API key.** Paste it. Nothing shows while you paste; that's normal. It checks the key straight away.
+- **AI key** (OpenAI or OpenRouter). Paste it. Nothing shows while you paste; that's normal. It checks the key straight away.
 - **Resend key, NewsAPI key.** Optional; press Enter to skip.
 - **Admin email and password.** This becomes your `super_admin` login for `/platform-admin`.
 
