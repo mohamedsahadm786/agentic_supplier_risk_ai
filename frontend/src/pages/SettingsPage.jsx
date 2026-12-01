@@ -3,6 +3,7 @@ import { User, Lock, LogOut, Loader2, Check } from 'lucide-react';
 import AppLayout from '../components/layout/AppLayout';
 import { getUser, removeToken } from '../utils/auth';
 import { authAPI } from '../services/api';
+import { getErrorMessage } from '../utils/errors';
 
 export default function SettingsPage() {
   const user = getUser();
@@ -54,7 +55,7 @@ export default function SettingsPage() {
       setPwSuccess(true);
       setPwForm({ current_password: '', new_password: '', confirm_password: '' });
     } catch (err) {
-      setPwError(err.response?.data?.detail || 'Failed to change password.');
+      setPwError(getErrorMessage(err, 'Failed to change password.'));
     } finally {
       setPwLoading(false);
     }

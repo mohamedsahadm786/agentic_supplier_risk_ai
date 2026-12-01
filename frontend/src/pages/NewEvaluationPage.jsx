@@ -5,6 +5,11 @@ import AppLayout       from '../components/layout/AppLayout';
 import EvaluationLoading from '../components/evaluations/EvaluationLoading';
 import { suppliersAPI, documentsAPI, evaluationsAPI } from '../services/api';
 import { useEvaluationPolling } from '../hooks/usePolling';
+import { getErrorMessage } from '../utils/errors';
+
+// The API requires business_context to be at least 10 characters
+// (EvaluationCreate in api/models.py).
+const MIN_CONTEXT_CHARS = 10;
 
 // ── Step indicator at top ─────────────────────────────────────────
 function StepBar({ current }) {
@@ -131,15 +136,22 @@ export default function NewEvaluationPage() {
       .finally(() => setLoadingDocs(false));
   }, [selectedSupplier]);
 
+  const contextLength = businessContext.trim().length;
+  const canSubmit = !!selectedSupplier && contextLength >= MIN_CONTEXT_CHARS;
+
   // Submit evaluation
   const handleSubmit = async () => {
     if (!selectedSupplier) return;
+    if (contextLength < MIN_CONTEXT_CHARS) {
+      setSubmitError(`Please describe the business context in at least ${MIN_CONTEXT_CHARS} characters.`);
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
     try {
       const res = await evaluationsAPI.create({
         supplier_id:      selectedSupplier,
-        business_context: businessContext,
+        business_context: businessContext.trim(),
         document_ids:     selectedDocs,
       });
       const newEvalId = res.data?.evaluation_id || res.data?.id;
@@ -147,7 +159,7 @@ export default function NewEvaluationPage() {
       // Step 3 = loading screen
       setStep(3);
     } catch (err) {
-      setSubmitError(err.response?.data?.detail || 'Failed to start evaluation.');
+      setSubmitError(getErrorMessage(err, 'Failed to start evaluation.'));
       setSubmitting(false);
     }
   };
@@ -388,7 +400,7 @@ export default function NewEvaluationPage() {
                         📄 {doc.file_name || doc.original_filename || 'Document'}
                       </div>
                       <div style={{ fontFamily: 'DM Sans, sans-serif', fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>
-                        {(doc.document_type || 'other').replace('_', ' ')} · {doc.file_size ? `${(doc.file_size / 1024).toFixed(1)} KB` : 'Unknown size'}
+                        {(doc.document_type || 'other').replace('_', ' ')} · {(doc.file_size_bytes ?? doc.file_size) ? `${((doc.file_size_bytes ?? doc.file_size) / 1024).toFixed(1)} KB` : 'Unknown size'}
                       </div>
                     </div>
                   </div>
@@ -459,16 +471,26 @@ export default function NewEvaluationPage() {
                 fontSize: '0.85rem', fontWeight: 500, color: '#94A3B8', marginBottom: '8px',
               }}>
                 Business Context
-                <span style={{ color: '#4A6080', fontWeight: 400, marginLeft: '6px' }}>(recommended)</span>
+                <span style={{ color: '#4A6080', fontWeight: 400, marginLeft: '6px' }}>
+                  (required — at least {MIN_CONTEXT_CHARS} characters)
+                </span>
               </label>
               <textarea
                 value={businessContext}
-                onChange={e => setBusinessContext(e.target.value)}
+                onChange={e => { setBusinessContext(e.target.value); setSubmitError(null); }}
                 className="cyber-input"
                 rows={4}
                 placeholder="e.g. Textile manufacturer for large import deal. Verify legitimacy, check sanctions, and confirm export compliance for India-UK trade route."
                 style={{ resize: 'vertical', minHeight: '100px' }}
               />
+              <div style={{
+                fontFamily: 'DM Sans, sans-serif', fontSize: '0.75rem', marginTop: '6px', textAlign: 'right',
+                color: contextLength >= MIN_CONTEXT_CHARS ? '#10B981' : '#F59E0B',
+              }}>
+                {contextLength >= MIN_CONTEXT_CHARS
+                  ? '✓ Looks good'
+                  : `${MIN_CONTEXT_CHARS - contextLength} more character${MIN_CONTEXT_CHARS - contextLength === 1 ? '' : 's'} needed`}
+              </div>
             </div>
 
             {/* Submit error */}
@@ -493,13 +515,14 @@ export default function NewEvaluationPage() {
               </button>
               <button
                 onClick={handleSubmit}
-                disabled={submitting}
+                disabled={submitting || !canSubmit}
+                title={!canSubmit ? `Business context needs at least ${MIN_CONTEXT_CHARS} characters` : undefined}
                 className="btn-cyber"
                 style={{
                   display: 'flex', alignItems: 'center', gap: '8px',
                   padding: '11px 28px', fontSize: '0.95rem',
-                  opacity: submitting ? 0.7 : 1,
-                  cursor:  submitting ? 'not-allowed' : 'pointer',
+                  opacity: submitting ? 0.7 : (!canSubmit ? 0.4 : 1),
+                  cursor:  submitting || !canSubmit ? 'not-allowed' : 'pointer',
                 }}
               >
                 <Rocket size={18} />

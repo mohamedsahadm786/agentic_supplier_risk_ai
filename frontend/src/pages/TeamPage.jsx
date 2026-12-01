@@ -3,6 +3,7 @@ import { Users, Plus, X, Loader2, Shield } from 'lucide-react';
 import AppLayout from '../components/layout/AppLayout';
 import { usersAPI } from '../services/api';
 import { getUser } from '../utils/auth';
+import { getErrorMessage } from '../utils/errors';
 
 // Role badge
 function RoleBadge({ role }) {
@@ -43,7 +44,7 @@ function AddMemberModal({ onClose, onSuccess }) {
       onSuccess(res.data);
       onClose();
     } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to create team member.');
+      setError(getErrorMessage(err, 'Failed to create team member.'));
     } finally {
       setLoading(false);
     }

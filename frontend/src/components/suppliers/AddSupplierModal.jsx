@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, Loader2, Package } from 'lucide-react';
 import { suppliersAPI } from '../../services/api';
+import { getErrorMessage } from '../../utils/errors';
 
 const COUNTRIES = [
   'United Kingdom', 'United States', 'India', 'China', 'Germany',
@@ -32,7 +33,7 @@ export default function AddSupplierModal({ onClose, onSuccess }) {
       onSuccess(res.data); // pass new supplier back to parent
       onClose();
     } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to create supplier.');
+      setError(getErrorMessage(err, 'Failed to create supplier.'));
     } finally {
       setLoading(false);
     }

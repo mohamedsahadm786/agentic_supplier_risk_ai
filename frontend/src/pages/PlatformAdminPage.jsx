@@ -11,6 +11,7 @@ import {
 import AppLayout          from '../components/layout/AppLayout';
 import DeleteConfirmModal from '../components/admin/DeleteConfirmModal';
 import { adminAPI }       from '../services/api';
+import { getErrorMessage } from '../utils/errors';
 
 // ── Stat Card ─────────────────────────────────────────────────────
 function StatCard({ icon: Icon, label, value, color, bg, border }) {
@@ -147,7 +148,7 @@ export default function PlatformAdminPage() {
         c.company_id === companyId ? { ...c, is_active: false } : c
       ));
     } catch (err) {
-      alert(err.response?.data?.detail || 'Failed to deactivate company.');
+      alert(getErrorMessage(err, 'Failed to deactivate company.'));
     }
   };
 
@@ -158,7 +159,7 @@ export default function PlatformAdminPage() {
         c.company_id === companyId ? { ...c, is_active: true } : c
       ));
     } catch (err) {
-      alert(err.response?.data?.detail || 'Failed to reactivate company.');
+      alert(getErrorMessage(err, 'Failed to reactivate company.'));
     }
   };
 
@@ -169,7 +170,7 @@ export default function PlatformAdminPage() {
       setCompanies(prev => prev.filter(c => c.company_id !== deleteTarget.company_id));
       setDeleteTarget(null);
     } catch (err) {
-      alert(err.response?.data?.detail || 'Failed to delete company.');
+      alert(getErrorMessage(err, 'Failed to delete company.'));
       setDeleteTarget(null);
     }
   };

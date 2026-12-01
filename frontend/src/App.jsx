@@ -9,6 +9,7 @@ import SupplierDetailPage   from './pages/SupplierDetailPage';
 import NewEvaluationPage    from './pages/NewEvaluationPage';
 import EvaluationResultsPage from './pages/EvaluationResultsPage';
 import AllEvaluationsPage   from './pages/AllEvaluationsPage';
+import DocumentsPage        from './pages/DocumentsPage';
 import TeamPage             from './pages/TeamPage';
 import SettingsPage         from './pages/SettingsPage';
 import PlatformAdminPage    from './pages/PlatformAdminPage';
@@ -111,6 +112,16 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={['admin', 'analyst', 'viewer']}>
               <AllEvaluationsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* ── Documents (all uploaded files across suppliers) ── */}
+        <Route
+          path="/documents"
+          element={
+            <ProtectedRoute allowedRoles={['admin', 'analyst', 'viewer']}>
+              <DocumentsPage />
             </ProtectedRoute>
           }
         />

@@ -7,6 +7,7 @@ import {
 import AppLayout        from '../components/layout/AppLayout';
 import { suppliersAPI, documentsAPI, evaluationsAPI } from '../services/api';
 import { getUser }      from '../utils/auth';
+import { getErrorMessage } from '../utils/errors';
 
 function RiskBadge({ level }) {
   if (!level) return <span style={{ color: '#4A6080' }}>Not evaluated</span>;
@@ -58,7 +59,7 @@ function UploadDocumentModal({ supplierId, onClose, onSuccess }) {
       onSuccess(res.data);
       onClose();
     } catch (err) {
-      setError(err.response?.data?.detail || 'Upload failed.');
+      setError(getErrorMessage(err, 'Upload failed.'));
     } finally {
       setLoading(false);
     }
@@ -425,7 +426,7 @@ export default function SupplierDetailPage() {
                     </span>
                   </td>
                   <td style={{ fontFamily: 'DM Sans, sans-serif', fontSize: '0.8rem', color: '#64748B' }}>
-                    {formatSize(doc.file_size)}
+                    {formatSize(doc.file_size_bytes ?? doc.file_size)}
                   </td>
                   <td style={{ fontFamily: 'DM Sans, sans-serif', fontSize: '0.8rem', color: '#64748B' }}>
                     {formatDate(doc.uploaded_at || doc.created_at)}

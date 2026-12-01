@@ -6,6 +6,7 @@ import AddSupplierModal  from '../components/suppliers/AddSupplierModal';
 import EditSupplierModal from '../components/suppliers/EditSupplierModal';
 import { suppliersAPI }  from '../services/api';
 import { getUser }       from '../utils/auth';
+import { getErrorMessage } from '../utils/errors';
 
 // Risk badge helper
 function RiskBadge({ level }) {
@@ -73,7 +74,7 @@ export default function SuppliersPage() {
       setSuppliers(prev => prev.filter(s => s.supplier_id !== deleteId));
       setDeleteId(null);
     } catch (err) {
-      alert(err.response?.data?.detail || 'Failed to delete supplier.');
+      alert(getErrorMessage(err, 'Failed to delete supplier.'));
     } finally {
       setDeleting(false);
     }

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getUser, getToken, setToken, removeToken } from '../utils/auth';
 import { authAPI } from '../services/api';
+import { getErrorMessage } from '../utils/errors';
 
 export function useAuth() {
   const [user,    setUser]    = useState(getUser());
@@ -24,7 +25,7 @@ export function useAuth() {
       setUser(decoded);
       return decoded; // caller uses role to redirect
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Login failed. Please try again.';
+      const msg = getErrorMessage(err, 'Login failed. Please try again.');
       setError(msg);
       throw err;
     } finally {
@@ -44,7 +45,7 @@ export function useAuth() {
       setUser(decoded);
       return decoded;
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Signup failed. Please try again.';
+      const msg = getErrorMessage(err, 'Signup failed. Please try again.');
       setError(msg);
       throw err;
     } finally {
